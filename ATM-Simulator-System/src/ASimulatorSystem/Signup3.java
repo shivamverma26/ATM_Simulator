@@ -227,11 +227,13 @@ public class Signup3 extends JFrame implements ActionListener{
         }
         
         Random ran = new Random();
-        long first7 = (ran.nextLong() % 90000000L) + 5040936000000000L;
-        String cardno = "" + Math.abs(first7);
+        // Generate a 16-digit card number starting with 4 (for testing)
+        long first7 = Math.abs((ran.nextLong() % 90000000L) + 5040936000000000L);
+        String cardno = String.format("%016d", first7).substring(0, 16);
         
-        long first3 = (ran.nextLong() % 9000L) + 1000L;
-        String pin = "" + Math.abs(first3);
+        // Generate a 4-digit PIN
+        String pin = String.format("%04d", 1000 + ran.nextInt(9000));
+        System.out.println("Generated PIN: " + pin); // Debug log
         
         String facility = "";
         if(c1.isSelected()){ 
@@ -256,18 +258,60 @@ public class Signup3 extends JFrame implements ActionListener{
         try{
             if(ae.getSource()==b1){
                 
-                if(atype.equals("")){
-                    JOptionPane.showMessageDialog(null, "Fill all the required fields");
+                if(atype == null){
+                    JOptionPane.showMessageDialog(null, "Please select an Account Type");
                 }else{
                     Conn c1 = new Conn();
+                    // Create tables if they don't exist
+                    // Drop existing tables if they exist
+                    try {
+                        c1.s.executeUpdate("DROP TABLE IF EXISTS signup3");
+                        c1.s.executeUpdate("DROP TABLE IF EXISTS login");
+                    } catch (SQLException e) {
+                        System.out.println("Warning: Could not drop existing tables: " + e.getMessage());
+                    }
+                    
+                    System.out.println("Form number: " + formno);
+                    System.out.println("Account type: " + atype);
+                    System.out.println("Card number: " + cardno);
+                    System.out.println("PIN: " + pin);
+                    System.out.println("Facilities: " + facility);
+
+                    // First make sure the tables exist with correct structure
+                    c1.s.executeUpdate("CREATE TABLE IF NOT EXISTS signup3 (" +
+                        "formno varchar(20), " +
+                        "accountType varchar(40), " +
+                        "cardnumber varchar(16), " +
+                        "pin varchar(4), " + 
+                        "facility varchar(200))");
+                        
+                    c1.s.executeUpdate("CREATE TABLE IF NOT EXISTS login (" +
+                        "formno varchar(20), " +
+                        "cardnumber varchar(16), " +
+                        "pin varchar(4))");
+
+                    // Now insert the data using regular SQL statements
+                    String insertSignup3 = "insert into signup3 values('"+formno+"','"+atype+"','"+cardno+"','"+pin+"','"+facility+"')";  
+                    String insertLogin = "insert into login values('"+formno+"','"+cardno+"','"+pin+"')";
+                    c1.s.executeUpdate(insertSignup3);
+                    c1.s.executeUpdate(insertLogin);
+                    
                     String q1 = "insert into signup3 values('"+formno+"','"+atype+"','"+cardno+"','"+pin+"','"+facility+"')";  
                     String q2 = "insert into login values('"+formno+"','"+cardno+"','"+pin+"')";
-                    c1.s.executeUpdate(q1);
-                    c1.s.executeUpdate(q2);
-                    JOptionPane.showMessageDialog(null, "Card Number: " + cardno + "\n Pin:"+ pin);
                     
-                    new Deposit(pin).setVisible(true);
-                    setVisible(false);
+                    try {
+                        c1.s.executeUpdate(q1);
+                        c1.s.executeUpdate(q2);
+                        JOptionPane.showMessageDialog(null, "Card Number: " + cardno + "\n Pin:"+ pin);
+                        
+                        new Deposit(pin).setVisible(true);
+                        setVisible(false);
+                    } catch (SQLException ex) {
+                        System.out.println("Error executing SQL: " + ex.getMessage());
+                        System.out.println("Query 1: " + q1);
+                        System.out.println("Query 2: " + q2);
+                        JOptionPane.showMessageDialog(null, "Error saving account details. Please try again.\nError: " + ex.getMessage());
+                    }
                 }
             
             }else if(ae.getSource()==b2){

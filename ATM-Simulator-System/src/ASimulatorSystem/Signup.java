@@ -257,22 +257,51 @@ public class Signup extends JFrame implements ActionListener{
         String pincode = t6.getText();
         String state = t7.getText();
         
-
         try{
-           
-            if(t6.getText().equals("")){
-                JOptionPane.showMessageDialog(null, "Fill all the required fields");
-            }else{
-                Conn c1 = new Conn();
-                String q1 = "insert into signup values('"+formno+"','"+name+"','"+fname+"','"+dob+"','"+gender+"','"+email+"','"+marital+"','"+address+"','"+city+"','"+pincode+"','"+state+"')";
-                c1.s.executeUpdate(q1);
-                
-                new Signup2(first).setVisible(true);
-                setVisible(false);
+            // Validate all required fields
+            if(name.equals("") || fname.equals("") || dob.equals("") || gender == null || 
+               email.equals("") || marital == null || address.equals("") || 
+               city.equals("") || pincode.equals("") || state.equals("")){
+                JOptionPane.showMessageDialog(null, "Please fill all the required fields");
+                return;
             }
             
+            System.out.println("Attempting to connect to database...");
+            Conn c1 = new Conn();
+            System.out.println("Database connected successfully");
+            
+            // Create table if not exists
+            String createTable = "CREATE TABLE IF NOT EXISTS signup (" +
+                               "formno varchar(20), " +
+                               "name varchar(20), " +
+                               "fname varchar(20), " +
+                               "dob varchar(20), " +
+                               "gender varchar(20), " +
+                               "email varchar(30), " +
+                               "marital varchar(20), " +
+                               "address varchar(40), " +
+                               "city varchar(25), " +
+                               "pincode varchar(20), " +
+                               "state varchar(25))";
+            c1.s.executeUpdate(createTable);
+            System.out.println("Table verified/created successfully");
+            
+            String q1 = "INSERT INTO signup (formno, name, fname, dob, gender, email, marital, address, city, pincode, state) " +
+                     "VALUES ('" + formno + "', '" + name + "', '" + fname + "', '" + dob + "', '" + 
+                     gender + "', '" + email + "', '" + marital + "', '" + address + "', '" + 
+                     city + "', '" + pincode + "', '" + state + "')";
+            System.out.println("Executing query: " + q1);
+            c1.s.executeUpdate(q1);
+            System.out.println("Data inserted successfully");
+                
+            JOptionPane.showMessageDialog(null, "Form submitted successfully!");
+            new Signup2(first).setVisible(true);
+            setVisible(false);
+            
         }catch(Exception e){
-             e.printStackTrace();
+            System.out.println("Error in form submission: " + e.getMessage());
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(null, "Error: " + e.getMessage());
         }
         
     }

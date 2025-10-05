@@ -93,6 +93,13 @@ public class Signup2 extends JFrame implements ActionListener{
         r4.setFont(new Font("Raleway", Font.BOLD, 14));
         r4.setBackground(Color.WHITE);
         
+        ButtonGroup seniorCitizenGroup = new ButtonGroup();
+        seniorCitizenGroup.add(r1);
+        seniorCitizenGroup.add(r2);
+        
+        ButtonGroup existingAccountGroup = new ButtonGroup();
+        existingAccountGroup.add(r3);
+        existingAccountGroup.add(r4);
         
         String religion[] = {"Hindu","Muslim","Sikh","Christian","Other"};
         c1 = new JComboBox(religion);
@@ -233,21 +240,56 @@ public class Signup2 extends JFrame implements ActionListener{
         }
         
         try{
-            if(t2.getText().equals("")){
-                JOptionPane.showMessageDialog(null, "Fill all the required fields");
-            }else{
-                Conn c1 = new Conn();
-                String q1 = "insert into signup2 values('"+formno+"','"+religion+"','"+category+"','"+income+"','"+education+"','"+occupation+"','"+pan+"','"+aadhar+"','"+scitizen+"','"+eaccount+"')";
-                c1.s.executeUpdate(q1);
-                
-                new Signup3(formno).setVisible(true);
-                setVisible(false);
+            // Validate required fields
+            if(pan.equals("") || aadhar.equals("") || scitizen.equals("") || eaccount.equals("")){
+                JOptionPane.showMessageDialog(null, "Please fill all the required fields");
+                return;
             }
-                
-      
             
+            // Validate PAN format (assuming ABCDE1234F format)
+            if(!pan.matches("[A-Z]{5}[0-9]{4}[A-Z]{1}")){
+                JOptionPane.showMessageDialog(null, "Please enter a valid PAN number (Format: ABCDE1234F)");
+                return;
+            }
+            
+            // Validate Aadhar number (12 digits)
+            if(!aadhar.matches("\\d{12}")){
+                JOptionPane.showMessageDialog(null, "Please enter a valid 12-digit Aadhar number");
+                return;
+            }
+
+            System.out.println("Attempting to connect to database...");
+            Conn c1 = new Conn();
+            System.out.println("Database connected successfully");
+            
+            // Create table if not exists
+            String createTable = "CREATE TABLE IF NOT EXISTS signup2 (" +
+                               "formno varchar(20), " +
+                               "religion varchar(20), " +
+                               "category varchar(20), " +
+                               "income varchar(20), " +
+                               "education varchar(20), " +
+                               "occupation varchar(20), " +
+                               "pan varchar(20), " +
+                               "aadhar varchar(20), " +
+                               "seniorcitizen varchar(20), " +
+                               "existingaccount varchar(20))";
+            c1.s.executeUpdate(createTable);
+            System.out.println("Table verified/created successfully");
+            
+            String q1 = "insert into signup2 values('"+formno+"','"+religion+"','"+category+"','"+income+"','"+education+"','"+occupation+"','"+pan+"','"+aadhar+"','"+scitizen+"','"+eaccount+"')";
+            System.out.println("Executing query: " + q1);
+            c1.s.executeUpdate(q1);
+            System.out.println("Data inserted successfully");
+            
+            JOptionPane.showMessageDialog(null, "Additional Details Saved Successfully!");
+            new Signup3(formno).setVisible(true);
+            setVisible(false);
+                
         }catch(Exception ex){
-             ex.printStackTrace();
+            System.out.println("Error in form submission: " + ex.getMessage());
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
         }
     
                
